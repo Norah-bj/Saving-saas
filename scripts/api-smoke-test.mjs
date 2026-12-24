@@ -272,9 +272,9 @@ async function main() {
   area("Loans: guaranteed loan, full lifecycle");
   const calc = await post("/loans/calculate", T("borrower"), { amount: 60000, periodMonths: 3 });
   expect("Loan calculator", calc, 200, calc.json?.guarantorRequired === true, JSON.stringify(calc.json).slice(0, 200));
-  expect("Below the 50,000 RWF minimum is refused", await post("/loans", T("borrower"), { amount: 10000, purpose: "x", periodMonths: 3 }), 400);
+  expect("Below the 5,000 RWF minimum is refused", await post("/loans", T("borrower"), { amount: 4000, purpose: "x", periodMonths: 3 }), 400);
   expect("Loan above savings without a guarantor is refused", await post("/loans", T("borrower"), { amount: 60000, purpose: "School fees", periodMonths: 3 }), 400);
-  expect("Unsupported repayment period is refused", await post("/loans", T("borrower"), { amount: 60000, purpose: "x", periodMonths: 5, guarantorId: people.guarantor.id }), 400);
+  expect("Repayment period over 12 months (not in the policy) is refused", await post("/loans", T("borrower"), { amount: 60000, purpose: "x", periodMonths: 13, guarantorId: people.guarantor.id }), 400);
   const applied = await post("/loans", T("borrower"), { amount: 60000, purpose: "School fees", periodMonths: 3, guarantorId: people.guarantor.id });
   expect("Apply for a guaranteed loan", applied, 201, applied.json?.status === "submitted");
   const loanId = applied.json?.id;
@@ -421,6 +421,7 @@ async function main() {
 
   // ---- status, audit, password reset
   area("Suspension, audit log & password reset");
+  expect("Admin can't suspend their own account", await post(`/members/${admin.user.id}/status`, A(), { status: "suspended" }), 409);
   expect("Admin suspends a member", await post(`/members/${people.committee.id}/status`, A(), { status: "suspended" }), 200);
   expect("Suspended member can't log in", await post("/auth/login", null, { email: people.committee.email, password: PASSWORD }), 403);
   expect("Admin reactivates the member", await post(`/members/${people.committee.id}/status`, A(), { status: "active" }), 200);

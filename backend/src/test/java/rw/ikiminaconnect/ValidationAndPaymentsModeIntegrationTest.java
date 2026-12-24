@@ -61,7 +61,8 @@ class ValidationAndPaymentsModeIntegrationTest extends IntegrationTestBase {
         Member member = createMember(org, "Saver");
         String path = "/members/" + member.id() + "/savings/voluntary";
 
-        assertThat(postJson(path, member.token(), Map.of("amountRwf", 50, "source", "x")).status()).isEqualTo(400);
+        assertThat(postJson(path, member.token(), Map.of("amountRwf", 0, "source", "x")).status()).isEqualTo(400);
+        assertThat(postJson(path, member.token(), Map.of("amountRwf", 50, "source", "x")).status()).isEqualTo(201);
         assertThat(postJson(path, member.token(), Map.of("amountRwf", 60_000_000, "source", "x")).status()).isEqualTo(400);
     }
 

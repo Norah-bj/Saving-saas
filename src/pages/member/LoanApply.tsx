@@ -6,7 +6,7 @@ import { z } from "zod";
 import { ShieldAlert, ShieldCheck, Info } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/shared/number-input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -35,13 +35,19 @@ import { monthsBetween } from "@/lib/dates";
 import { formatRwf } from "@/lib/format";
 import { ApiError } from "@/lib/api/client";
 
+const MIN_LOAN_RWF = 5000;
+const DEFAULT_PURPOSE = "Personal loan";
+/** Any whole number of months up to this; longer periods only when the loan policy lists them. */
+const MAX_CUSTOM_MONTHS = 12;
+
 const schema = z.object({
   amount: z
     .number({ message: "Enter the loan amount in RWF" })
     .int("Use whole francs")
-    .min(50000, "Minimum loan amount is 50,000 RWF")
+    .min(MIN_LOAN_RWF, "Minimum loan amount is 5,000 RWF")
     .max(100_000_000, "That amount looks too high — check it"),
-  purpose: z.string().trim().min(4, "Please describe the purpose of this loan").max(300, "Keep the purpose under 300 characters"),
+  // Optional: left empty, the loan is recorded as a personal loan.
+  purpose: z.string().trim().max(300, "Keep the purpose under 300 characters"),
   periodMonths: z.number().min(1),
   guarantorId: z.string().optional(),
 });
@@ -57,12 +63,16 @@ export default function ApplyForLoanPage() {
   const applyForLoan = useApplyLoan();
   const [submitError, setSubmitError] = React.useState<string | null>(null);
 
-  const periodOptions = organization?.allowedRepaymentPeriods ?? [3, 6, 12, 24];
-  const defaultPeriod = periodOptions.includes(12) ? 12 : periodOptions[0];
+  const policyPeriods = organization?.allowedRepaymentPeriods ?? [3, 6, 12];
+  const periodOptions = [
+    ...Array.from({ length: MAX_CUSTOM_MONTHS }, (_, i) => i + 1),
+    ...policyPeriods.filter((m) => m > MAX_CUSTOM_MONTHS).sort((a, b) => a - b),
+  ];
+  const defaultPeriod = 12;
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { amount: 500000, purpose: "", periodMonths: defaultPeriod, guarantorId: undefined },
+    defaultValues: { amount: 50000, purpose: "", periodMonths: defaultPeriod, guarantorId: undefined },
   });
 
   const amount = form.watch("amount") || 0;
@@ -92,7 +102,7 @@ export default function ApplyForLoanPage() {
     applyForLoan.mutate(
       {
         amount: values.amount,
-        purpose: values.purpose,
+        purpose: values.purpose || DEFAULT_PURPOSE,
         periodMonths: values.periodMonths,
         guarantorId: values.guarantorId,
       },
@@ -142,11 +152,11 @@ export default function ApplyForLoanPage() {
                     <FormItem>
                       <FormLabel>Requested amount (RWF)</FormLabel>
                       <FormControl>
-                        <Input
-                          type="number"
-                          step={1000}
+                        <NumberInput
                           value={field.value}
-                          onChange={(e) => field.onChange(e.target.valueAsNumber || 0)}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          placeholder="e.g. 50000"
                         />
                       </FormControl>
                       <FormMessage />
@@ -159,9 +169,11 @@ export default function ApplyForLoanPage() {
                   name="purpose"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Loan purpose</FormLabel>
+                      <FormLabel>
+                        Loan purpose <span className="font-normal text-muted-foreground">(optional)</span>
+                      </FormLabel>
                       <FormControl>
-                        <Textarea rows={3} placeholder="e.g. Home renovation, school fees, business stock..." {...field} />
+                        <Textarea rows={3} placeholder="e.g. School fees, home renovation. Leave empty for a personal loan." {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -186,7 +198,7 @@ export default function ApplyForLoanPage() {
                         <SelectContent>
                           {periodOptions.map((m) => (
                             <SelectItem key={m} value={String(m)}>
-                              {m} months
+                              {m} {m === 1 ? "month" : "months"}
                             </SelectItem>
                           ))}
                         </SelectContent>

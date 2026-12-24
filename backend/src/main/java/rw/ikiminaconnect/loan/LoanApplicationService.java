@@ -46,7 +46,10 @@ import rw.ikiminaconnect.savings.SavingsService;
 @Service
 public class LoanApplicationService {
 
-    private static final BigDecimal MIN_LOAN_AMOUNT_RWF = BigDecimal.valueOf(50_000);
+    private static final BigDecimal MIN_LOAN_AMOUNT_RWF = BigDecimal.valueOf(5_000);
+    /** Members may pick any whole number of months up to this, plus any longer period the loan policy lists. */
+    static final int MAX_CUSTOM_PERIOD_MONTHS = 12;
+    static final String DEFAULT_PURPOSE = "Personal loan";
 
     private final LoanRepository loanRepository;
     private final LoanTimelineEventRepository timelineRepository;
@@ -97,13 +100,14 @@ public class LoanApplicationService {
     @Transactional
     public LoanDetailDto apply(UUID organizationId, UUID memberId, String memberName, ApplyLoanRequest request) {
         if (request.amount().compareTo(MIN_LOAN_AMOUNT_RWF) < 0) {
-            throw new BadRequestException("Minimum loan amount is " + MIN_LOAN_AMOUNT_RWF + " RWF.");
+            throw new BadRequestException("Minimum loan amount is 5,000 RWF.");
         }
 
         Organization organization = requireOrganization(organizationId);
-        if (!organization.getAllowedRepaymentPeriods().contains(request.periodMonths())) {
-            throw new BadRequestException("This organization does not offer a "
-                    + request.periodMonths() + "-month repayment period.");
+        if (!isAllowedPeriod(organization, request.periodMonths())) {
+            throw new BadRequestException("Choose a repayment period between 1 and " + MAX_CUSTOM_PERIOD_MONTHS
+                    + " months" + (longestPolicyPeriod(organization) > MAX_CUSTOM_PERIOD_MONTHS
+                            ? ", or one of the longer periods in the loan policy." : "."));
         }
 
         AppUser member = requireMember(organizationId, memberId);
@@ -203,7 +207,7 @@ public class LoanApplicationService {
                     organization.getLogoInitials(), year, baseSequence + attempt);
             try {
                 Loan loan = new Loan(
-                        organization.getId(), contractNumber, memberId, request.amount(), request.purpose(),
+                        organization.getId(), contractNumber, memberId, request.amount(), resolvePurpose(request),
                         request.periodMonths(), organization.getLoanInterestRate(), calc.guarantorRequired(),
                         calc.insuranceFee(), calc.monthlyInstallment(), calc.totalPayable(), riskScore);
                 return loanRepository.saveAndFlush(loan);
@@ -222,6 +226,23 @@ public class LoanApplicationService {
     private static int monthsBetween(LocalDate from, LocalDate to) {
         Period period = Period.between(from.withDayOfMonth(1), to.withDayOfMonth(1));
         return period.getYears() * 12 + period.getMonths();
+    }
+
+    /** The purpose is optional; a loan without one is recorded as a personal loan. */
+    static String resolvePurpose(ApplyLoanRequest request) {
+        return request.purpose() == null || request.purpose().isBlank() ? DEFAULT_PURPOSE : request.purpose().trim();
+    }
+
+    /** 1 to 12 months is always allowed; a longer period only when the loan policy lists it. */
+    static boolean isAllowedPeriod(Organization organization, int months) {
+        if (months >= 1 && months <= MAX_CUSTOM_PERIOD_MONTHS) {
+            return true;
+        }
+        return organization.getAllowedRepaymentPeriods().contains(months);
+    }
+
+    private static int longestPolicyPeriod(Organization organization) {
+        return organization.getAllowedRepaymentPeriods().stream().mapToInt(Integer::intValue).max().orElse(0);
     }
 
     private Organization requireOrganization(UUID organizationId) {

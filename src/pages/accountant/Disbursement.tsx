@@ -20,6 +20,7 @@ export default function LoanDisbursementPage() {
   const recordRepayment = useRecordRepayment();
 
   const [confirmDisburseId, setConfirmDisburseId] = React.useState<string | null>(null);
+  const [confirmRepaymentId, setConfirmRepaymentId] = React.useState<string | null>(null);
 
   const readyForContract = loans.filter((l) => l.status === "approved");
   const readyToDisburse = loans.filter((l) => l.status === "contract-generated");
@@ -27,6 +28,11 @@ export default function LoanDisbursementPage() {
 
   const memberName = (id: string) => members.find((m) => m.id === id)?.fullName ?? "—";
   const disburseTarget = loans.find((l) => l.id === confirmDisburseId);
+  const repaymentTarget = loans.find((l) => l.id === confirmRepaymentId);
+  // The last installment is whatever is left, which can differ slightly from the monthly figure.
+  const repaymentAmount = repaymentTarget
+    ? Math.min(repaymentTarget.monthlyInstallment, repaymentTarget.remainingBalance)
+    : 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -134,7 +140,12 @@ export default function LoanDisbursementPage() {
                 {
                   header: "Action",
                   cell: (r) => (
-                    <Button size="sm" variant="outline" onClick={() => recordRepayment.mutate(r.id)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={recordRepayment.isPending}
+                      onClick={() => setConfirmRepaymentId(r.id)}
+                    >
                       Record Next Repayment
                     </Button>
                   ),
@@ -159,6 +170,23 @@ export default function LoanDisbursementPage() {
         confirmLabel="Disburse Funds"
         onConfirm={() => {
           if (confirmDisburseId) disburse.mutate(confirmDisburseId);
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!confirmRepaymentId}
+        onOpenChange={(open) => !open && setConfirmRepaymentId(null)}
+        title="Record this repayment?"
+        description={
+          repaymentTarget
+            ? `${formatRwf(repaymentAmount)} from ${memberName(repaymentTarget.memberId)} for contract ${repaymentTarget.contractNumber}. `
+              + `Remaining balance after this payment: ${formatRwf(repaymentTarget.remainingBalance - repaymentAmount)}. `
+              + "A recorded repayment can't be undone."
+            : undefined
+        }
+        confirmLabel="Record Repayment"
+        onConfirm={() => {
+          if (confirmRepaymentId) recordRepayment.mutate(confirmRepaymentId);
         }}
       />
     </div>

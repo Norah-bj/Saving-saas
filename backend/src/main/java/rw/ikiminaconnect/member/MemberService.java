@@ -137,6 +137,12 @@ public class MemberService {
             UUID organizationId, UUID memberId, UpdateRolesRequest request, UUID actorId, String actorName) {
         AppUser member = memberRepository.findByIdAndOrganizationId(memberId, organizationId)
                 .orElseThrow(() -> new NotFoundException("Member not found."));
+        // An admin removing their own ORG_ADMIN role would lock themselves
+        // out of administration; with no other admin nobody could undo it.
+        if (member.getId().equals(actorId) && !request.roles().contains(Role.ORG_ADMIN)) {
+            throw new ConflictException("You can't remove your own Organization Admin role. "
+                    + "Ask another administrator to do it.");
+        }
         // Every member always keeps the base MEMBER role, matching
         // org-admin/Users.tsx's own client-side guarantee of the same thing.
         var roles = new LinkedHashSet<>(request.roles());
@@ -154,6 +160,11 @@ public class MemberService {
         }
         AppUser member = memberRepository.findByIdAndOrganizationId(memberId, organizationId)
                 .orElseThrow(() -> new NotFoundException("Member not found."));
+        // Suspending yourself logs you out with no way back in; if you are the
+        // only administrator, nobody could reactivate you.
+        if (member.getId().equals(actorId) && request.status() == MemberStatus.suspended) {
+            throw new ConflictException("You can't suspend your own account.");
+        }
         boolean validTransition = (request.status() == MemberStatus.active && member.getStatus() == MemberStatus.suspended)
                 || (request.status() == MemberStatus.suspended && member.getStatus() == MemberStatus.active);
         if (!validTransition) {

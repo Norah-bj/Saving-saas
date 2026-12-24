@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import rw.ikiminaconnect.common.PageResponse;
 import rw.ikiminaconnect.security.CurrentUser;
 
@@ -25,9 +26,11 @@ import rw.ikiminaconnect.security.CurrentUser;
 public class MemberController {
 
     private final MemberService memberService;
+    private final MemberImportService memberImportService;
 
-    public MemberController(MemberService memberService) {
+    public MemberController(MemberService memberService, MemberImportService memberImportService) {
         this.memberService = memberService;
+        this.memberImportService = memberImportService;
     }
 
     // HR added alongside SECRETARY/ORG_ADMIN — matches GET /members/{id}'s role
@@ -52,6 +55,20 @@ public class MemberController {
             @Valid @RequestBody CreateMemberRequest request) {
         return memberService.create(
                 currentUser.organizationId(), request, currentUser.userId(), currentUser.fullName());
+    }
+
+    /**
+     * Adds members from an Excel sheet. With {@code dryRun=true} it only checks
+     * the rows and creates nothing; see {@link MemberImportService}.
+     */
+    @PostMapping(value = "/import", consumes = "multipart/form-data")
+    @PreAuthorize("hasAnyRole('SECRETARY','ORG_ADMIN')")
+    public MemberImportService.ImportResult importMembers(
+            @AuthenticationPrincipal CurrentUser currentUser,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(defaultValue = "false") boolean dryRun) {
+        return memberImportService.importFile(
+                currentUser.organizationId(), file, dryRun, currentUser.userId(), currentUser.fullName());
     }
 
     /** 409 once the member has accepted. Issuing a new link retires any earlier one. */

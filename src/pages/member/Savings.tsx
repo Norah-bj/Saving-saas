@@ -7,7 +7,7 @@ import { TrendLineChart } from "@/components/charts/trend-line-chart";
 import { DonutChart } from "@/components/charts/donut-chart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/shared/number-input";
 import { Label } from "@/components/ui/label";
 import { useCurrentUser } from "@/lib/hooks/use-current-user";
 import { useSavingsLedger, useAddVoluntarySaving } from "@/lib/api/savings";
@@ -21,7 +21,7 @@ export default function MemberSavingsPage() {
   const { ledger, currentBalance } = useSavingsLedger(user?.id);
   const addVoluntarySaving = useAddVoluntarySaving(user?.id);
 
-  const [amount, setAmount] = React.useState<number>(10000);
+  const [amount, setAmount] = React.useState<number | undefined>(10000);
   const { data: config } = usePublicConfig();
   const paymentsDisabled = config?.paymentsMode === "disabled";
   const [submitted, setSubmitted] = React.useState(false);
@@ -42,11 +42,9 @@ export default function MemberSavingsPage() {
 
   const series = monthlySeriesFromLedger(ledger, 8);
 
-  const amountError = !Number.isFinite(amount) || !Number.isInteger(amount)
-    ? "Enter a whole amount in RWF."
-    : amount < 100
-      ? "The minimum deposit is 100 RWF."
-      : amount > 50_000_000
+  const amountError = amount === undefined || !Number.isInteger(amount) || amount < 1
+    ? "Enter an amount in RWF."
+    : amount > 50_000_000
         ? "The maximum single deposit is 50,000,000 RWF."
         : null;
 
@@ -58,7 +56,7 @@ export default function MemberSavingsPage() {
 
   function handleDeposit(e: React.FormEvent) {
     e.preventDefault();
-    if (!user || amountError || paymentsDisabled) return;
+    if (!user || amountError || amount === undefined || paymentsDisabled) return;
     addVoluntarySaving.mutate(
       { amountRwf: amount, source: "Member Self-Service" },
       {
@@ -134,19 +132,16 @@ export default function MemberSavingsPage() {
           <form onSubmit={handleDeposit} className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="deposit-amount">Amount (RWF)</Label>
-              <Input
+              <NumberInput
                 id="deposit-amount"
-                type="number"
-                min={100}
-                step={1000}
-                value={Number.isNaN(amount) ? "" : amount}
+                value={amount}
                 aria-invalid={Boolean(amountError)}
-                onChange={(e) => setAmount(e.target.valueAsNumber)}
+                onChange={setAmount}
               />
               {amountError && <p className="text-xs text-destructive">{amountError}</p>}
             </div>
             <Button type="submit" className="w-fit" disabled={Boolean(amountError) || addVoluntarySaving.isPending}>
-              <PlusCircle className="size-4" /> Deposit {amountError ? "" : formatRwf(amount)}
+              <PlusCircle className="size-4" /> Deposit {amountError || amount === undefined ? "" : formatRwf(amount)}
             </Button>
             {submitted && (
               <p className="text-sm text-emerald-600 dark:text-emerald-400">

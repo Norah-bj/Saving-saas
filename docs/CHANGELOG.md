@@ -6,6 +6,35 @@ verified.
 
 ---
 
+## 2026-12-23 — Bulk member import, loan rule changes, and fixes from demo testing
+
+**Added**: "Import from Excel" on the secretary's Members page. A downloadable template (headers
+only on sheet 1, with phone and ID columns formatted as Text, instructions and an example on
+sheet 2); the file is checked first (`POST /members/import?dryRun=true`, nothing saved) and shows
+each row as ready or with its problem, then "Add N members" creates the valid rows and lists invite
+links to share when email couldn't be sent.
+
+**Changed** (user requests): minimum loan 5,000 RWF (was 50,000); any repayment period from 1 to
+12 months, plus longer policy periods; loan purpose optional, defaulting to "Personal loan"; no
+100 RWF minimum on voluntary deposits (now 1 RWF). Recording a loan repayment now asks for
+confirmation, showing the amount and the balance after it. An admin can no longer suspend their
+own account or remove their own admin role.
+
+**Fixed**: the meeting time was always rejected ("Choose a time"): its regex had `d` instead of
+`\d`. The deposit box used `min=100 step=1000`, so the browser only accepted 100, 1,100, 2,100…
+and its arrows produced those amounts (a 10,100 RWF demo deposit came from this). Money and count
+boxes put a 0 back when emptied; they now use a shared `NumberInput` that can be blank. The
+accountant's Transactions page and reports kept showing a stale list after disbursing, repaying or
+importing payroll, because those actions didn't refresh the ledger queries.
+
+**Verification**: `mvn test` → 32 tests, 0 failures (3 new in
+`MemberImportAndLoanRulesIntegrationTest`: dry-run saves nothing, import + re-import, in-file
+duplicates, bad phone, wrong columns, role check; self-suspend and self-demotion refused; 5,000
+minimum, 7-month period, 13 months refused, default purpose). `scripts/api-smoke-test.mjs` →
+141/141 against local Postgres. Frontend typecheck, lint and build pass.
+
+---
+
 ## 2026-11-24 — Gap-closure Phase 9: staff invites + real password reset
 
 **Changed**: staff-added members no longer get a generated temporary password. `POST /members`

@@ -115,6 +115,46 @@ export function useCreateMember() {
   });
 }
 
+/** Mirrors member.MemberImportService.RowResult. */
+export interface MemberImportRow {
+  rowNumber: number;
+  fullName: string;
+  email: string;
+  employeeId: string;
+  /** "ready" (check only), "created", or "failed". */
+  status: "ready" | "created" | "failed";
+  message: string;
+  inviteLink: string | null;
+  inviteEmailSent: boolean;
+}
+
+export interface MemberImportResult {
+  dryRun: boolean;
+  total: number;
+  succeeded: number;
+  failed: number;
+  rows: MemberImportRow[];
+}
+
+/**
+ * SECRETARY/ORG_ADMIN — adds members from an Excel sheet. With dryRun the
+ * server only checks the rows and saves nothing, so the user can fix the
+ * file before importing.
+ */
+export function useImportMembers() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ file, dryRun }: { file: File; dryRun: boolean }) => {
+      const formData = new FormData();
+      formData.append("file", file);
+      return apiClient.post<MemberImportResult>(`/members/import?dryRun=${dryRun}`, formData);
+    },
+    onSuccess: (result) => {
+      if (!result.dryRun) queryClient.invalidateQueries({ queryKey: ["members"] });
+    },
+  });
+}
+
 /** SECRETARY/ORG_ADMIN — issues a fresh invite link (the previous one stops working). */
 export function useResendInvite() {
   const queryClient = useQueryClient();

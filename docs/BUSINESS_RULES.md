@@ -25,6 +25,14 @@ lock releases automatically the moment the guaranteed loan's `remainingBalance` 
 Verified two ways: directly in the DB, and functionally (the freed guarantor's next loan
 application hits a *different*, expected validation error, proving the lock itself cleared).
 
+## Loan application limits
+
+- Minimum amount 5,000 RWF (lowered from 50,000 on 2026-12-23 at the user's request).
+- Repayment period: any whole number of months from 1 to 12 (`LoanApplicationService.MAX_CUSTOM_PERIOD_MONTHS`),
+  plus any longer period the loan policy's `allowedRepaymentPeriods` lists. The policy list no
+  longer limits periods of 12 months or less.
+- Purpose is optional; an empty purpose is stored as "Personal loan".
+
 ## Loan eligibility
 
 A member must have been active for at least `organizations.min_months_before_eligible` months
@@ -104,6 +112,22 @@ announcement to every viewer regardless of `audience` (a real gap in the mock â€
 but nothing enforced it); `member/Documents.tsx` only filtered admins-only documents client-side,
 which hides them from the UI but never actually protects the data. "Staff" for this check means
 holding any role beyond `MEMBER`.
+
+## Admins can't lock themselves out
+
+An admin can't suspend their own account, and can't remove their own ORG_ADMIN role (both 409).
+Either would sign them out of administration, and if they were the only admin nobody in the
+organization could undo it. Another admin can still do both. The admin pages disable those
+controls on the admin's own row.
+
+## Bulk member import
+
+`POST /members/import` creates each valid row through `MemberService.create`, so an imported member
+is identical to one added by hand (verified, active, invite link). Rows are independent and each
+is saved in its own transaction: one bad row never blocks the others, and re-uploading a file
+only reports the already-added rows as duplicates. Duplicates are detected within the file
+(email, national ID, employee ID) and against existing users. Every created member gets an
+invitation email, so a large import uses that many emails from the email provider's quota.
 
 ## Member status transitions
 

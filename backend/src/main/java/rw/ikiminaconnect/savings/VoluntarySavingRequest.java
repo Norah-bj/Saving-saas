@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 public record VoluntarySavingRequest(
-        @NotNull @DecimalMin(value = "100", message = "The minimum deposit is 100 RWF.")
+        @NotNull @DecimalMin(value = "1", message = "Enter an amount in RWF.")
         @DecimalMax(value = "50000000", message = "The maximum single deposit is 50,000,000 RWF.")
         BigDecimal amountRwf,
         @NotBlank @Size(max = 60) String source) {

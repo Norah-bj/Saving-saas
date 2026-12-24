@@ -2,10 +2,11 @@ import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Check, CheckCircle2, Copy, Loader2, MailWarning, Send, UserPlus } from "lucide-react";
+import { Check, CheckCircle2, Copy, FileSpreadsheet, Loader2, MailWarning, Send, UserPlus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/shared/number-input";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -25,6 +26,7 @@ import {
 } from "@/components/ui/form";
 import { DataTable } from "@/components/shared/data-table";
 import { MemberStatusBadge } from "@/components/shared/status-badge";
+import { MemberImportDialog } from "@/components/members/member-import-dialog";
 import { useMembers, useCreateMember, useResendInvite, type InviteResult } from "@/lib/api/members";
 import { useOrganization } from "@/lib/api/organization";
 import { ApiError } from "@/lib/api/client";
@@ -107,6 +109,8 @@ export default function SecretaryMembersPage() {
   const resendInvite = useResendInvite();
 
   const [open, setOpen] = React.useState(false);
+
+  const [importOpen, setImportOpen] = React.useState(false);
   const [created, setCreated] = React.useState<InviteOutcome | null>(null);
   const [resendError, setResendError] = React.useState<string | null>(null);
 
@@ -190,10 +194,17 @@ export default function SecretaryMembersPage() {
             All registered members of {organization?.name ?? "your organization"}. Search or register a new member.
           </p>
         </div>
-        <Button onClick={() => setOpen(true)}>
-          <UserPlus className="size-4" /> Add Member
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setImportOpen(true)}>
+            <FileSpreadsheet className="size-4" /> Import from Excel
+          </Button>
+          <Button onClick={() => setOpen(true)}>
+            <UserPlus className="size-4" /> Add Member
+          </Button>
+        </div>
       </div>
+
+      <MemberImportDialog open={importOpen} onOpenChange={setImportOpen} />
 
       <Card>
         <CardHeader>
@@ -370,12 +381,7 @@ export default function SecretaryMembersPage() {
                         <FormItem>
                           <FormLabel>Monthly salary (RWF)</FormLabel>
                           <FormControl>
-                            <Input
-                              type="number"
-                              step={1000}
-                              value={field.value}
-                              onChange={(e) => field.onChange(e.target.valueAsNumber || 0)}
-                            />
+                            <NumberInput value={field.value} onChange={field.onChange} onBlur={field.onBlur} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

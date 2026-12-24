@@ -20,7 +20,7 @@ public final class ValidationRules {
     public static final String NATIONAL_ID_MESSAGE = "National ID must be exactly 16 digits.";
 
     /**
-     * Rwandan mobile number: 07X XXX XXXX (MTN 078/079, Airtel 072/073), optionally
+     * Rwandan mobile number: 10 digits starting 07, e.g. 0788 123 456 (MTN 078/079, Airtel 072/073), optionally
      * written +250 7X… or 250 7X…; spaces between digits are allowed.
      */
     public static final String PHONE = "^(\\+?250\\s?|0)7[2389](\\s?\\d){7}$";

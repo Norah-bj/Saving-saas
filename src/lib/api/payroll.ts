@@ -55,7 +55,14 @@ export function useImportPayroll() {
       const result = await apiClient.post<PayrollImportResultDto>("/payroll/import", formData);
       return { summary: adaptSummary(result.summary), rows: result.rows } satisfies PayrollImportResult;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["payroll-imports"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["payroll-imports"] });
+      // Imported rows become savings transactions and change report totals.
+      queryClient.invalidateQueries({ queryKey: ["savings-ledger"] });
+      queryClient.invalidateQueries({ queryKey: ["member-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["ledger"] });
+      queryClient.invalidateQueries({ queryKey: ["reports"] });
+    },
   });
 }
 

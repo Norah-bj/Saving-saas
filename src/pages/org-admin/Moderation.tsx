@@ -8,11 +8,13 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useOrganization } from "@/lib/api/organization";
 import { useMembers, useUpdateMemberStatus, type MemberSummaryDto } from "@/lib/api/members";
 import { ApiError } from "@/lib/api/client";
+import { useCurrentUser } from "@/lib/hooks/use-current-user";
 
 export default function OrgAdminModerationPage() {
   const { data: organization } = useOrganization();
   const { data: orgMembers = [] } = useMembers();
   const updateStatus = useUpdateMemberStatus();
+  const { user: currentUser } = useCurrentUser();
 
   const [suspendTarget, setSuspendTarget] = React.useState<MemberSummaryDto | null>(null);
 
@@ -48,7 +50,9 @@ export default function OrgAdminModerationPage() {
                 header: "",
                 headClassName: "w-px",
                 cell: (r) =>
-                  r.status === "active" ? (
+                  r.id === currentUser?.id ? (
+                    <span className="text-xs whitespace-nowrap text-muted-foreground">You</span>
+                  ) : r.status === "active" ? (
                     <Button variant="destructive" size="sm" onClick={() => setSuspendTarget(r)}>
                       <UserX className="size-3.5" /> Suspend
                     </Button>

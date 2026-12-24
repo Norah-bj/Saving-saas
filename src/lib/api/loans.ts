@@ -233,6 +233,9 @@ function useLoanActionMutation(action: "generate-contract" | "disburse" | "recor
     onSuccess: (_data, loanId) => {
       queryClient.invalidateQueries({ queryKey: ["loans"] });
       queryClient.invalidateQueries({ queryKey: ["loan", loanId] });
+      // Disbursing and repaying write ledger rows: refresh the transaction list and reports too.
+      queryClient.invalidateQueries({ queryKey: ["ledger"] });
+      queryClient.invalidateQueries({ queryKey: ["reports"] });
     },
   });
 }

@@ -6,6 +6,7 @@ import { FileText, FileSpreadsheet, File, Upload, Lock, Globe } from "lucide-rea
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/shared/number-input";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -235,12 +236,7 @@ export default function SecretaryDocumentsPage() {
                     <FormItem>
                       <FormLabel>File size (KB)</FormLabel>
                       <FormControl>
-                        <Input
-                          type="number"
-                          step={10}
-                          value={field.value}
-                          onChange={(e) => field.onChange(e.target.valueAsNumber || 0)}
-                        />
+                        <NumberInput value={field.value} onChange={field.onChange} onBlur={field.onBlur} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

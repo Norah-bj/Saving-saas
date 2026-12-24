@@ -23,6 +23,7 @@ import {
   type MemberSummaryDto,
 } from "@/lib/api/members";
 import { ApiError } from "@/lib/api/client";
+import { useCurrentUser } from "@/lib/hooks/use-current-user";
 import { ROLE_LABEL, type Role } from "@/lib/types";
 
 const ASSIGNABLE_ROLES: Role[] = [
@@ -68,6 +69,7 @@ export default function OrgAdminUsersPage() {
   const { data: organization } = useOrganization();
   const { data: orgMembers = [] } = useMembers();
   const updateRoles = useUpdateMemberRoles();
+  const { user: currentUser } = useCurrentUser();
 
   const [editing, setEditing] = React.useState<MemberSummaryDto | null>(null);
   const [checkedRoles, setCheckedRoles] = React.useState<Role[]>([]);
@@ -178,10 +180,16 @@ export default function OrgAdminUsersPage() {
                 <Checkbox
                   id={`role-${role}`}
                   checked={role === "member" ? true : checkedRoles.includes(role)}
-                  disabled={role === "member"}
+                  // An admin can't remove their own admin role (they'd lock themselves out).
+                  disabled={role === "member" || (role === "org-admin" && editing?.id === currentUser?.id)}
                   onCheckedChange={(checked) => toggleRole(role, checked === true)}
                 />
-                <Label htmlFor={`role-${role}`}>{ROLE_LABEL[role]}</Label>
+                <Label htmlFor={`role-${role}`}>
+                  {ROLE_LABEL[role]}
+                  {role === "org-admin" && editing?.id === currentUser?.id && (
+                    <span className="font-normal text-muted-foreground"> (you can&apos;t remove your own)</span>
+                  )}
+                </Label>
               </div>
             ))}
           </div>

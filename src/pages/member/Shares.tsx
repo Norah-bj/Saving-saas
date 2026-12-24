@@ -7,7 +7,7 @@ import { DataTable } from "@/components/shared/data-table";
 import { RequestStatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/shared/number-input";
 import { Label } from "@/components/ui/label";
 import { useCurrentUser } from "@/lib/hooks/use-current-user";
 import { useMemberDetail } from "@/lib/api/members";
@@ -27,11 +27,13 @@ export default function MemberSharesPage() {
   const buyShares = useBuyShares(user?.id);
   const submitWithdrawal = useSubmitShareWithdrawal();
 
-  const [buyCount, setBuyCount] = React.useState<number>(1);
+  const [buyInput, setBuyCount] = React.useState<number | undefined>(1);
+  const buyCount = buyInput ?? 0;
   const { data: config } = usePublicConfig();
   const paymentsDisabled = config?.paymentsMode === "disabled";
   const [buyMsg, setBuyMsg] = React.useState(false);
-  const [withdrawCount, setWithdrawCount] = React.useState<number>(1);
+  const [withdrawInput, setWithdrawCount] = React.useState<number | undefined>(1);
+  const withdrawCount = withdrawInput ?? 0;
   const [withdrawMsg, setWithdrawMsg] = React.useState(false);
 
   if (!user) return null;
@@ -122,14 +124,7 @@ export default function MemberSharesPage() {
             <form onSubmit={handleBuy} className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="buy-shares">Number of shares</Label>
-                <Input
-                  id="buy-shares"
-                  type="number"
-                  min={1}
-                  step={1}
-                  value={buyCount}
-                  onChange={(e) => setBuyCount(Math.max(0, Math.round(e.target.valueAsNumber || 0)))}
-                />
+                <NumberInput id="buy-shares" value={buyInput} onChange={setBuyCount} />
                 {buyCount < 1 && <p className="text-xs text-destructive">Enter at least 1 share.</p>}
                 {buyCount > 10000 && <p className="text-xs text-destructive">You can buy at most 10,000 shares at once.</p>}
               </div>
@@ -163,15 +158,7 @@ export default function MemberSharesPage() {
             <form onSubmit={handleWithdraw} className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="withdraw-shares">Number of shares</Label>
-                <Input
-                  id="withdraw-shares"
-                  type="number"
-                  min={1}
-                  max={totalShares}
-                  step={1}
-                  value={withdrawCount}
-                  onChange={(e) => setWithdrawCount(Math.max(0, Math.round(e.target.valueAsNumber || 0)))}
-                />
+                <NumberInput id="withdraw-shares" value={withdrawInput} onChange={setWithdrawCount} />
               </div>
               <p className="text-sm text-muted-foreground">
                 Value preview: <span className="font-medium text-foreground">{formatRwf(withdrawCount * shareValue)}</span>

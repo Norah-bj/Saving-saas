@@ -42,7 +42,7 @@ const scheduleSchema = z.object({
     .string()
     .min(1, "Date is required")
     .refine((d) => d >= new Date().toISOString().slice(0, 10), "Choose today or a future date"),
-  time: z.string().regex(/^([01]d|2[0-3]):[0-5]d$/, "Choose a time"),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a time"),
   location: z.string().trim().min(2, "Location is required").max(120, "Keep the location under 120 characters"),
   agenda: z.string().trim().min(3, "Add at least one agenda item").max(2000, "The agenda is too long"),
 });
